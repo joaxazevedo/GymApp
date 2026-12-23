@@ -11,3 +11,32 @@ export const fichaPadrao = {
     ex('rdl', 'Terra romeno com halteres (soulevé de terre roumain / Romanian deadlift)'),
   ],
 };
+
+export const dataLocal = (d = new Date()) => d.toLocaleDateString('sv-SE'); // AAAA-MM-DD
+export const somarDias = (iso, dias) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + dias); return dataLocal(d); };
+export const letra = i => String.fromCharCode(65 + i);
+
+// Converte o formato antigo (uma lista só) em fichas com treinos. Não muda "atualizado".
+export function migrar(f) {
+  if (f.fichas) return f;
+  const { dataInicio = dataLocal(), dataRevisao, treinosMinimos = 24, ...resto } = f;
+  return { ...resto, ativa: 'f1', fichas: [{ id: 'f1', nome: 'Ficha 1', dataInicio,
+    dataRevisao: dataRevisao ?? somarDias(dataInicio, 56), treinosMinimos,
+    treinos: [{ id: 't1', exercicios: f.exercicios.map(e => e.id) }] }] };
+}
+
+export const fichaAtiva = f => f.fichas.find(x => x.id === f.ativa) ?? f.fichas[0];
+
+// registros antigos não têm "ficha": pertencem à primeira
+export const registrosDaFicha = (registros, ficha) =>
+  registros.filter(r => (r.ficha ?? 'f1') === ficha.id && r.data >= ficha.dataInicio);
+
+export const treinosFeitos = (registros, ficha) => new Set(registrosDaFicha(registros, ficha).map(r => r.data)).size;
+
+// hoje: o treino já começado; senão, o seguinte ao último feito
+export function treinoSugerido(registros, ficha, hoje) {
+  const ultimo = registrosDaFicha(registros, ficha).filter(r => !r.apagado).at(-1);
+  const i = ficha.treinos.findIndex(t => t.id === (ultimo?.treino ?? 't1'));
+  if (!ultimo || i < 0) return ficha.treinos[0].id;
+  return ficha.treinos[ultimo.data === hoje ? i : (i + 1) % ficha.treinos.length].id;
+}

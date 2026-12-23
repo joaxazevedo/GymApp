@@ -16,3 +16,10 @@ button.sec{background:#333b45}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#1c2128;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:8px}
 nav button{flex:1;background:transparent;color:#9aa}
 nav button.ativo{background:#333b45;color:#fff}
+progress{width:100%;accent-color:#2f6feb}
+.abas{display:flex;gap:8px;margin-bottom:10px}
+.abas button{flex:1}
+.opcao{display:flex;gap:10px;align-items:center;font-size:15px;color:#eee;padding:6px 0}
+.opcao input{width:20px;height:20px;flex:none}
+.linha input,.linha select{padding:9px 6px;min-width:0}
+.linha label{min-width:0}

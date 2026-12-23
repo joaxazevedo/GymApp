@@ -1,7 +1,7 @@
 // Mude a versão a cada publicação para o iPhone baixar os arquivos novos.
-const VERSAO = 'academia-v2';
+const VERSAO = 'academia-v3';
 const ARQUIVOS = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/db.js',
-  'js/github.js', 'js/merge.js', 'js/ficha.js', 'icons/icon-180.png', 'icons/icon-512.png'];
+  'js/github.js', 'js/merge.js', 'js/ficha.js', 'js/fichas.js', 'js/ui.js', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO)
   .then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' }))))
   .then(() => self.skipWaiting())));

@@ -9,6 +9,11 @@ PWA em HTML, CSS e JavaScript puro, sem build e sem dependências.
 - Registros têm `id` e `atualizado`; na sincronização vence o mais recente. Apagar marca `apagado: true`
   (o registro continua no arquivo e no histórico de commits).
 
+## Fichas e treinos
+`ficha.json` tem o catálogo `exercicios` (compartilhado, para o histórico valer entre fichas) e a lista
+`fichas`, cada uma com início, revisão, mínimo de treinos e `treinos` (A, B, C pela ordem).
+`ativa` indica a ficha em uso. Um treino conta como um dia com pelo menos um registro.
+
 ## Arquivos
 | Arquivo | Função |
 |---|---|
@@ -17,7 +22,9 @@ PWA em HTML, CSS e JavaScript puro, sem build e sem dependências.
 | `js/db.js` | IndexedDB |
 | `js/github.js` | Sincronização |
 | `js/merge.js` | União de registros |
-| `js/ficha.js` | Ficha inicial (só vale na primeira abertura) |
+| `js/ficha.js` | Ficha inicial, migração e regras de fichas/treinos |
+| `js/fichas.js` | Tela de fichas |
+| `js/ui.js` | Criação de elementos |
 | `sw.js`, `manifest.webmanifest` | Offline e instalação |
 
 ## Usar no VS Code
@@ -59,4 +66,4 @@ Arquivo novo? Inclua na lista `ARQUIVOS`.
 - Editar a ficha em dois aparelhos ao mesmo tempo: vence a última alteração.
 
 ## Próximos passos possíveis
-Editar e reordenar exercícios, treinos A/B, gráfico de evolução, cronômetro de descanso.
+Editar e reordenar exercícios, gráfico de evolução, cronômetro de descanso.

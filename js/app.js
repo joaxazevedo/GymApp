@@ -1,28 +1,24 @@
 import * as db from './db.js';
 import { config, salvarConfig, sincronizar } from './github.js';
-import { fichaPadrao } from './ficha.js';
+import { fichaPadrao, migrar, fichaAtiva, treinosFeitos, treinoSugerido, dataLocal, somarDias, letra } from './ficha.js';
+import { telaFichas } from './fichas.js';
+import { h, campo } from './ui.js';
 import { unir, limpar } from './merge.js';
 
 const tela = document.querySelector('#tela');
 const status = document.querySelector('#status');
 let atual = 'treino';
 
-// cria elementos sem innerHTML (nada digitado vira HTML)
-function h(tag, props = {}, ...filhos) {
-  const el = Object.assign(document.createElement(tag), props);
-  el.append(...filhos);
-  return el;
-}
-const hoje = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD local
+const hoje = () => dataLocal();
+let treinoEscolhido = null;
 const agora = () => new Date().toISOString();
 const ativos = async () => (await db.todos()).filter(r => !r.apagado)
   .sort((a, b) => a.data.localeCompare(b.data) || a.atualizado.localeCompare(b.atualizado));
 
-function campo(rotulo, valor, tipo = 'number') {
-  const input = h('input', { type: tipo, value: valor ?? '' });
-  if (tipo === 'number') { input.inputMode = 'decimal'; input.step = 'any'; input.min = 0; }
-  return { input, el: h('label', {}, rotulo, input) };
-}
+const lerFicha = async () => migrar(await db.lerMeta('ficha'));
+const gravarFicha = async f => {
+  await db.salvarMeta({ ...f, chave: 'ficha', atualizado: agora(), pendente: true });
+};
 
 async function atualizarStatus(msg) {
   const n = (await db.todos()).filter(r => r.pendente).length;
@@ -37,9 +33,28 @@ async function sync() {
 }
 
 async function telaTreino() {
-  const ficha = await db.lerMeta('ficha');
+  const dados = await lerFicha();
+  const ficha = fichaAtiva(dados);
   const registros = await ativos();
-  const cards = ficha.exercicios.map(ex => {
+  const idTreino = ficha.treinos.some(t => t.id === treinoEscolhido)
+    ? treinoEscolhido : treinoSugerido(registros, ficha, hoje());
+  const treino = ficha.treinos.find(t => t.id === idTreino);
+
+  const feitos = treinosFeitos(registros, ficha);
+  const revisar = hoje() >= ficha.dataRevisao && feitos >= ficha.treinosMinimos;
+  const barra = h('progress', { max: ficha.treinosMinimos, value: Math.min(feitos, ficha.treinosMinimos) });
+  const resumo = h('section', { className: 'card' },
+    h('h2', { textContent: ficha.nome }),
+    h('p', { className: 'sub', textContent: `${feitos} de ${ficha.treinosMinimos} treinos · revisão em ${
+      ficha.dataRevisao.split('-').reverse().join('/')}` }),
+    barra,
+    ...(revisar ? [h('p', { textContent: 'Hora de revisar a ficha.' })] : []));
+  const abas = h('div', { className: 'abas' }, ...(ficha.treinos.length > 1 ? ficha.treinos.map((t, i) =>
+    h('button', { textContent: `Treino ${letra(i)}`, className: t.id === idTreino ? '' : 'sec',
+      onclick: () => { treinoEscolhido = t.id; mostrar(); } })) : []));
+
+  const porId = new Map(dados.exercicios.map(e => [e.id, e]));
+  const cards = treino.exercicios.map(id => porId.get(id)).filter(Boolean).map(ex => {
     const meus = registros.filter(r => r.exercicio === ex.id);
     const ultimo = meus.at(-1);
     const deHoje = meus.filter(r => r.data === hoje()).at(-1);
@@ -54,7 +69,7 @@ async function telaTreino() {
         return alert('Preencha séries, reps e carga.');
       await db.salvar({ id: deHoje?.id ?? crypto.randomUUID(), data: hoje(), exercicio: ex.id,
         series: +series.input.value, reps: +reps.input.value, carga: +carga.input.value,
-        unidade: unidade.value, atualizado: agora(), pendente: true });
+        unidade: unidade.value, ficha: ficha.id, treino: treino.id, atualizado: agora(), pendente: true });
       await mostrar(); sync();
     };
     return h('section', { className: deHoje ? 'card feito' : 'card' },
@@ -68,16 +83,17 @@ async function telaTreino() {
   const add = h('button', { textContent: 'Adicionar', className: 'sec' });
   add.onclick = async () => {
     if (!nome.input.value.trim()) return;
-    ficha.exercicios.push({ id: crypto.randomUUID(), nome: nome.input.value.trim(),
-      series: 2, reps: 12, unidade: 'lb' });
-    await db.salvarMeta({ ...ficha, atualizado: agora(), pendente: true });
+    const id = crypto.randomUUID();
+    dados.exercicios.push({ id, nome: nome.input.value.trim(), series: 2, reps: 12, unidade: 'lb' });
+    treino.exercicios.push(id);
+    await gravarFicha(dados);
     await mostrar(); sync();
   };
-  return [...cards, h('section', { className: 'card linha' }, nome.el, add)];
+  return [resumo, abas, ...cards, h('section', { className: 'card linha' }, nome.el, add)];
 }
 
 async function telaHistorico() {
-  const ficha = await db.lerMeta('ficha');
+  const ficha = await lerFicha();
   const nomes = Object.fromEntries(ficha.exercicios.map(e => [e.id, e.nome]));
   const porData = Map.groupBy
     ? Map.groupBy((await ativos()).reverse(), r => r.data)
@@ -141,8 +157,9 @@ async function telaConfig() {
 
 async function mostrar(forcar = true) {
   // uma sincronização em segundo plano não apaga o que está sendo digitado
-  if (!forcar && (atual === 'config' || document.activeElement?.tagName === 'INPUT')) return;
-  const telas = { treino: telaTreino, historico: telaHistorico, config: telaConfig };
+  if (!forcar && (atual === 'config' || atual === 'fichas' || document.activeElement?.tagName === 'INPUT')) return;
+  const telas = { treino: telaTreino,
+    fichas: () => telaFichas({ lerFicha, gravarFicha, depois: async () => { treinoEscolhido = null; await mostrar(); sync(); } }), historico: telaHistorico, config: telaConfig };
   const pedida = atual;
   const blocos = await telas[pedida]();
   if (pedida !== atual) return;
