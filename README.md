@@ -56,7 +56,7 @@ PWA em HTML, CSS e JavaScript puro, sem build e sem dependências.
 No Safari, abra `github.dev/joaxazevedo/GymApp` (a tela é apertada) ou use Working Copy com um editor.
 
 ## Publicar uma alteração
-Aumente `VERSAO` em `sw.js`, faça commit e push. Feche e reabra o app (às vezes duas vezes).
+Aumente a versão em `versao.js` (correção: 0.2.1 → 0.2.2; funcionalidade: 0.2.1 → 0.3.0), faça commit e push. Feche e reabra o app (às vezes duas vezes).
 Arquivo novo? Inclua na lista `ARQUIVOS`.
 
 ## Cuidados

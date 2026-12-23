@@ -152,6 +152,7 @@ async function telaConfig() {
       h('div', { className: 'acoes' }, gravar)),
     h('section', { className: 'card' }, h('h2', { textContent: 'Backup' }), h('div', { className: 'acoes' }, exp),
       h('label', {}, 'Importar arquivo', arquivo)),
+    h('p', { className: 'sub', textContent: `Versão ${self.VERSAO}` }),
   ];
 }
 
@@ -175,5 +176,5 @@ await atualizarStatus();
 navigator.storage?.persist?.();
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { mostrar(false); sync(); } });
-navigator.serviceWorker?.register('sw.js');
+navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' });
 sync();
