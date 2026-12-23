@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Academia">
+<meta name="theme-color" content="#111418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<title>Academia</title>
+</head>
+<body>
+<header><h1>Academia</h1><span id="status"></span></header>
+<main id="tela"></main>
+<nav>
+  <button data-tela="treino">Treino</button>
+  <button data-tela="historico">Histórico</button>
+  <button data-tela="config">Ajustes</button>
+</nav>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+:root{color-scheme:dark;font-family:-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#111418;color:#eee;padding:env(safe-area-inset-top) 12px calc(80px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center}
+#status{font-size:13px;color:#9aa}
+.card{background:#1c2128;border-radius:12px;padding:12px;margin-bottom:10px}
+.card h2{font-size:16px;margin:0 0 4px}
+.sub{color:#9aa;font-size:13px;margin:0 0 8px}
+.linha{display:flex;gap:6px;align-items:end}
+label{flex:1;font-size:12px;color:#9aa;display:block}
+input,select{width:100%;font-size:17px;padding:9px;border-radius:8px;border:1px solid #333b45;background:#111418;color:#eee}
+button{font-size:16px;padding:10px 14px;border:0;border-radius:8px;background:#2f6feb;color:#fff}
+button.sec{background:#333b45}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.feito{border:1px solid #2ea043}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#1c2128;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:8px}
+nav button{flex:1;background:transparent;color:#9aa}
+nav button.ativo{background:#333b45;color:#fff}
