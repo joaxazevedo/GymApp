@@ -40,15 +40,9 @@ async function telaTreino() {
     ? treinoEscolhido : treinoSugerido(registros, ficha, hoje());
   const treino = ficha.treinos.find(t => t.id === idTreino);
 
-  const feitos = treinosFeitos(registros, ficha);
-  const revisar = hoje() >= ficha.dataRevisao && feitos >= ficha.treinosMinimos;
-  const barra = h('progress', { max: ficha.treinosMinimos, value: Math.min(feitos, ficha.treinosMinimos) });
-  const resumo = h('section', { className: 'card' },
-    h('h2', { textContent: ficha.nome }),
-    h('p', { className: 'sub', textContent: `${feitos} de ${ficha.treinosMinimos} treinos · revisão em ${
-      ficha.dataRevisao.split('-').reverse().join('/')}` }),
-    barra,
-    ...(revisar ? [h('p', { textContent: 'Hora de revisar a ficha.' })] : []));
+  const barra = h('progress', { max: ficha.treinosMinimos, ariaLabel: 'Treinos feitos',
+    value: Math.min(treinosFeitos(registros, ficha), ficha.treinosMinimos) });
+  const resumo = h('section', { className: 'card resumo' }, h('h2', { textContent: ficha.nome }), barra);
   const abas = h('div', { className: 'abas' }, ...(ficha.treinos.length > 1 ? ficha.treinos.map((t, i) =>
     h('button', { textContent: `Treino ${letra(i)}`, className: t.id === idTreino ? '' : 'sec',
       onclick: () => { treinoEscolhido = t.id; mostrar(); } })) : []));
@@ -160,7 +154,7 @@ async function mostrar(forcar = true) {
   // uma sincronização em segundo plano não apaga o que está sendo digitado
   if (!forcar && (atual === 'config' || atual === 'fichas' || document.activeElement?.tagName === 'INPUT')) return;
   const telas = { treino: telaTreino,
-    fichas: () => telaFichas({ lerFicha, gravarFicha, depois: async () => { treinoEscolhido = null; await mostrar(); sync(); } }), historico: telaHistorico, config: telaConfig };
+    fichas: () => telaFichas({ lerFicha, registros: ativos, gravarFicha, depois: async () => { treinoEscolhido = null; await mostrar(); sync(); } }), historico: telaHistorico, config: telaConfig };
   const pedida = atual;
   const blocos = await telas[pedida]();
   if (pedida !== atual) return;

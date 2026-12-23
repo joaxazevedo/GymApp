@@ -1,10 +1,14 @@
 import { h, campo } from './ui.js';
-import { fichaAtiva, letra, dataLocal, somarDias } from './ficha.js';
+import { fichaAtiva, letra, dataLocal, somarDias, treinosFeitos } from './ficha.js';
 
 // Tela de fichas: edita a ficha em uso, cria cópias e troca entre elas.
-export async function telaFichas({ lerFicha, gravarFicha, depois }) {
+export async function telaFichas({ lerFicha, registros, gravarFicha, depois }) {
   const dados = await lerFicha();
   const ficha = structuredClone(fichaAtiva(dados));
+  const feitos = treinosFeitos(await registros(), ficha);
+  const revisar = dataLocal() >= ficha.dataRevisao && feitos >= ficha.treinosMinimos;
+  const andamento = h('p', { className: 'sub', textContent:
+    `${feitos} de ${ficha.treinosMinimos} treinos feitos${revisar ? ' · hora de revisar a ficha' : ''}` });
   const nome = campo('Nome', ficha.nome, 'text');
   const inicio = campo('Início', ficha.dataInicio, 'date');
   const revisao = campo('Revisão', ficha.dataRevisao, 'date');
@@ -65,7 +69,7 @@ export async function telaFichas({ lerFicha, gravarFicha, depois }) {
 
   return [
     h('section', { className: 'card' }, h('label', {}, 'Ficha em uso', seletor),
-      nome.el, inicio.el, revisao.el, minimo.el),
+      nome.el, inicio.el, revisao.el, minimo.el, andamento),
     treinos,
     h('div', { className: 'acoes' }, novoTreino, salvar, copiar),
   ];
