@@ -1,7 +1,18 @@
 const ex = (id, nome) => ({ id, nome, series: 2, reps: 12, unidade: 'lb' });
+
+// "tipo" do exercício: carga (padrão), minutos (caminhada), tempo (prancha: séries x segundos), reps (sem carga)
+export const tipoDe = e => e?.tipo ?? 'carga';
+export function descreverRegistro(r, tipo = 'carga') {
+  if (tipo === 'minutos') return `${r.minutos} min`;
+  if (tipo === 'tempo') return `${r.series}x${r.segundos} s`;
+  if (tipo === 'reps') return `${r.series}x${r.reps}`;
+  return `${r.series}x${r.reps} · ${r.carga} ${r.unidade}`;
+}
+
 export const fichaPadrao = {
   chave: 'ficha', atualizado: '1970-01-01T00:00:00Z', pendente: false,
   exercicios: [
+    { id: 'caminhada-inicial', nome: "Caminhada inicial (marche d'échauffement / warm-up walk)", tipo: 'minutos', minutos: 10 },
     ex('leg-press', 'Leg press (presse à cuisses / leg press)'),
     ex('chest-press', 'Supino na máquina (développé à la machine / chest press)'),
     ex('lat-pulldown', 'Puxada na frente (tirage poitrine à la poulie haute / lat pulldown)'),
@@ -9,6 +20,9 @@ export const fichaPadrao = {
     { ...ex('shoulder-press', 'Desenvolvimento de ombros (développé épaules / shoulder press)'), unidade: 'kg' },
     ex('leg-curl', 'Flexora (flexion des jambes / leg curl)'),
     ex('rdl', 'Terra romeno com halteres (soulevé de terre roumain / Romanian deadlift)'),
+    { id: 'prancha', nome: 'Prancha (planche / plank)', tipo: 'tempo', series: 2, segundos: 30 },
+    { id: 'abdominais', nome: 'Abdominais (abdominaux / crunch)', tipo: 'reps', series: 2, reps: 20 },
+    { id: 'caminhada-final', nome: 'Caminhada final (marche de récupération / cool-down walk)', tipo: 'minutos', minutos: 10 },
   ],
 };
 

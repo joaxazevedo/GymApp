@@ -1,6 +1,6 @@
 import * as db from './db.js';
 import { config, salvarConfig, sincronizar } from './github.js';
-import { fichaPadrao, migrar, fichaAtiva, treinosFeitos, treinoSugerido, dataLocal, somarDias, letra } from './ficha.js';
+import { fichaPadrao, migrar, fichaAtiva, treinosFeitos, treinoSugerido, dataLocal, somarDias, letra, tipoDe, descreverRegistro } from './ficha.js';
 import { telaFichas } from './fichas.js';
 import { h, campo } from './ui.js';
 import { unir, limpar } from './merge.js';
@@ -52,26 +52,40 @@ async function telaTreino() {
     const meus = registros.filter(r => r.exercicio === ex.id);
     const ultimo = meus.at(-1);
     const deHoje = meus.filter(r => r.data === hoje()).at(-1);
+    const tipo = tipoDe(ex);
     const series = campo('Séries', ultimo?.series ?? ex.series);
     const reps = campo('Reps', ultimo?.reps ?? ex.reps);
     const carga = campo('Carga', ultimo?.carga);
+    const minutos = campo('Minutos', ultimo?.minutos ?? ex.minutos);
+    const segundos = campo('Segundos', ultimo?.segundos ?? ex.segundos);
     const unidade = h('select', {}, h('option', { textContent: 'lb' }), h('option', { textContent: 'kg' }));
     unidade.value = ultimo?.unidade ?? ex.unidade;
     const botao = h('button', { textContent: deHoje ? 'Corrigir' : 'Salvar' });
+    const n = c => +c.input.value;
+    // por tipo: campos na tela, validação e o que vai no registro
+    const modelos = {
+      carga: { campos: [series.el, reps.el, carga.el, h('label', {}, 'Un.', unidade)],
+        ok: () => carga.input.value && n(series) > 0 && n(reps) > 0,
+        dados: () => ({ series: n(series), reps: n(reps), carga: n(carga), unidade: unidade.value }) },
+      minutos: { campos: [minutos.el], ok: () => n(minutos) > 0, dados: () => ({ minutos: n(minutos) }) },
+      tempo: { campos: [series.el, segundos.el], ok: () => n(series) > 0 && n(segundos) > 0,
+        dados: () => ({ series: n(series), segundos: n(segundos) }) },
+      reps: { campos: [series.el, reps.el], ok: () => n(series) > 0 && n(reps) > 0,
+        dados: () => ({ series: n(series), reps: n(reps) }) },
+    };
+    const modelo = modelos[tipo] ?? modelos.carga;
     botao.onclick = async () => {
-      if (!carga.input.value || !(+series.input.value > 0) || !(+reps.input.value > 0))
-        return alert('Preencha séries, reps e carga.');
+      if (!modelo.ok()) return alert('Preencha todos os campos.');
       await db.salvar({ id: deHoje?.id ?? crypto.randomUUID(), data: hoje(), exercicio: ex.id,
-        series: +series.input.value, reps: +reps.input.value, carga: +carga.input.value,
-        unidade: unidade.value, ficha: ficha.id, treino: treino.id, atualizado: agora(), pendente: true });
+        ...modelo.dados(), ficha: ficha.id, treino: treino.id, atualizado: agora(), pendente: true });
       await mostrar(); sync();
     };
     return h('section', { className: deHoje ? 'card feito' : 'card' },
       h('h2', { textContent: ex.nome }),
       h('p', { className: 'sub', textContent: ultimo
-        ? `Última: ${ultimo.series}x${ultimo.reps} · ${ultimo.carga} ${ultimo.unidade} (${ultimo.data})`
+        ? `Última: ${descreverRegistro(ultimo, tipo)} (${ultimo.data})`
         : 'Sem registro' }),
-      h('div', { className: 'linha' }, series.el, reps.el, carga.el, h('label', {}, 'Un.', unidade), botao));
+      h('div', { className: 'linha' }, ...modelo.campos, botao));
   });
   const nome = campo('Novo exercício', '', 'text');
   const add = h('button', { textContent: 'Adicionar', className: 'sec' });
@@ -89,6 +103,7 @@ async function telaTreino() {
 async function telaHistorico() {
   const ficha = await lerFicha();
   const nomes = Object.fromEntries(ficha.exercicios.map(e => [e.id, e.nome]));
+  const tipos = Object.fromEntries(ficha.exercicios.map(e => [e.id, tipoDe(e)]));
   const porData = Map.groupBy
     ? Map.groupBy((await ativos()).reverse(), r => r.data)
     : (await ativos()).reverse().reduce((m, r) => m.set(r.data, [...(m.get(r.data) ?? []), r]), new Map());
@@ -102,7 +117,7 @@ async function telaHistorico() {
         await mostrar(); sync();
       };
       return h('div', { className: 'linha' }, h('p', { className: 'sub', style: 'flex:1',
-        textContent: `${nomes[r.exercicio] ?? r.exercicio}: ${r.series}x${r.reps} · ${r.carga} ${r.unidade}` }), apagar);
+        textContent: `${nomes[r.exercicio] ?? r.exercicio}: ${descreverRegistro(r, tipos[r.exercicio])}` }), apagar);
     })));
 }
 
