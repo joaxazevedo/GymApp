@@ -112,13 +112,18 @@ async function telaTreino() {
         ...modelo.dados(), ficha: ficha.id, treino: treino.id, atualizado: agora(), pendente: true });
       await mostrar(); sync();
     };
-    return h('section', { className: deHoje ? 'card feito' : 'card' },
+    const el = h('section', { className: deHoje ? 'card feito' : 'card' },
       h('h2', { textContent: ex.nome }),
       h('p', { className: 'sub', textContent: ultimo
         ? `Última: ${descreverRegistro(ultimo, tipo)} (${ultimo.data})`
         : 'Sem registro' }),
       h('div', { className: 'linha' }, ...modelo.campos, botao));
+    return { el, feito: !!deHoje };
   });
+  // a ficha mantém a ordem; o que já foi feito hoje desce para o fim da tela, abaixo do que falta
+  const faltam = cards.filter(c => !c.feito).map(c => c.el);
+  const feitos = cards.filter(c => c.feito).map(c => c.el);
+  const rotuloFeitos = feitos.length ? [h('p', { className: 'sub secao', textContent: `Feitos hoje (${feitos.length})` })] : [];
   const nome = campo('Novo exercício', '', 'text');
   const add = h('button', { textContent: 'Adicionar', className: 'sec' });
   add.onclick = async () => {
@@ -129,7 +134,7 @@ async function telaTreino() {
     await gravarFicha(dados);
     await mostrar(); sync();
   };
-  return [resumo, cardSessao, abas, ...cards, h('section', { className: 'card linha' }, nome.el, add)];
+  return [resumo, cardSessao, abas, ...faltam, ...rotuloFeitos, ...feitos, h('section', { className: 'card linha' }, nome.el, add)];
 }
 
 async function telaHistorico() {
