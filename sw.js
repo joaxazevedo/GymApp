@@ -1,7 +1,7 @@
 importScripts('versao.js');
 const CACHE = `academia-${self.VERSAO}`;
 const ARQUIVOS = ['./', 'index.html', 'versao.js', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/db.js',
-  'js/github.js', 'js/merge.js', 'js/ficha.js', 'js/fichas.js', 'js/ui.js', 'icons/icon-180.png', 'icons/icon-512.png'];
+  'js/github.js', 'js/merge.js', 'js/ficha.js', 'js/fichas.js', 'js/sessao.js', 'js/ui.js', 'icons/icon-180.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
   .then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' }))))
   .then(() => self.skipWaiting())));

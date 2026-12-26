@@ -1,2 +1,2 @@
 // Ajuste a cada publicação (regra no CLAUDE.md).
-self.VERSAO = '0.3.0';
+self.VERSAO = '0.4.0';

@@ -2,6 +2,7 @@ import * as db from './db.js';
 import { config, salvarConfig, sincronizar } from './github.js';
 import { fichaPadrao, migrar, fichaAtiva, treinosFeitos, treinoSugerido, dataLocal, somarDias, letra, tipoDe, descreverRegistro } from './ficha.js';
 import { telaFichas } from './fichas.js';
+import * as ss from './sessao.js';
 import { h, campo } from './ui.js';
 import { unir, limpar } from './merge.js';
 
@@ -14,6 +15,24 @@ let treinoEscolhido = null;
 const agora = () => new Date().toISOString();
 const ativos = async () => (await db.todos()).filter(r => !r.apagado)
   .sort((a, b) => a.data.localeCompare(b.data) || a.atualizado.localeCompare(b.atualizado));
+
+// treino ativo: guardado aqui para a faixa atualizar a cada segundo sem ler o banco
+let sessaoAtual = null;
+let avisoAberto = false;
+const atualizarSessao = async () => { sessaoAtual = await ss.lerSessao(); ss.pintar(sessaoAtual); };
+
+async function abrirAviso() {
+  const s = await ss.lerSessao();
+  if (!s) { avisoAberto = false; return; }
+  const dados = await lerFicha();
+  const ficha = dados.fichas.find(f => f.id === s.ficha) ?? fichaAtiva(dados);
+  const treino = ficha.treinos.find(t => t.id === s.treino) ?? ficha.treinos[0];
+  const registros = await ativos();
+  const depois = fn => async (...a) => { avisoAberto = false; await fn(...a); };
+  ss.mostrarAviso({ sessao: s, faltam: ss.pendencias(dados, treino, registros, s), ultimo: ss.ultimoRegistro(registros, s),
+    concluir: depois(async fim => { await ss.concluirSessao(s, fim); await mostrar(); sync(); }),
+    completar: depois(async () => { await ss.adiarAviso(s); atual = 'treino'; await mostrar(); }) });
+}
 
 const lerFicha = async () => migrar(await db.lerMeta('ficha'));
 const gravarFicha = async f => {
@@ -46,6 +65,19 @@ async function telaTreino() {
   const abas = h('div', { className: 'abas' }, ...(ficha.treinos.length > 1 ? ficha.treinos.map((t, i) =>
     h('button', { textContent: `Treino ${letra(i)}`, className: t.id === idTreino ? '' : 'sec',
       onclick: () => { treinoEscolhido = t.id; mostrar(); } })) : []));
+
+  const sessao = await ss.lerSessao();
+  const cardSessao = sessao
+    ? h('section', { className: 'card sessao' }, h('h2', { textContent: 'Treino em andamento' }),
+      h('p', { className: 'sub', textContent: `Iniciado ${ss.fmtDataHora(sessao.inicio)}` }),
+      h('div', { className: 'acoes' }, h('button', { textContent: 'Concluir treino', onclick: async () => {
+        const feitas = treino.exercicios.filter(id => ss.registrosDaSessao(registros, sessao).some(r => r.exercicio === id)).length;
+        if (!confirm(`Concluir o treino agora? ${feitas} de ${treino.exercicios.length} atividades com registro.`)) return;
+        await ss.concluirSessao(sessao, agora()); await mostrar(); sync();
+      } })))
+    : h('section', { className: 'card' }, h('button', { className: 'iniciar', textContent: 'Iniciar treino', onclick: async () => {
+      await ss.iniciarSessao(ficha, treino); await mostrar();
+    } }));
 
   const porId = new Map(dados.exercicios.map(e => [e.id, e]));
   const cards = treino.exercicios.map(id => porId.get(id)).filter(Boolean).map(ex => {
@@ -97,7 +129,7 @@ async function telaTreino() {
     await gravarFicha(dados);
     await mostrar(); sync();
   };
-  return [resumo, abas, ...cards, h('section', { className: 'card linha' }, nome.el, add)];
+  return [resumo, cardSessao, abas, ...cards, h('section', { className: 'card linha' }, nome.el, add)];
 }
 
 async function telaHistorico() {
@@ -116,8 +148,10 @@ async function telaHistorico() {
         await db.salvar({ ...r, apagado: true, atualizado: agora(), pendente: true });
         await mostrar(); sync();
       };
-      return h('div', { className: 'linha' }, h('p', { className: 'sub', style: 'flex:1',
-        textContent: `${nomes[r.exercicio] ?? r.exercicio}: ${descreverRegistro(r, tipos[r.exercicio])}` }), apagar);
+      const texto = r.exercicio === ss.ID_SESSAO
+        ? `Treino ${ss.fmtHora(r.inicio)}–${ss.fmtHora(r.fim)} · ${ss.fmtDuracao(new Date(r.fim) - new Date(r.inicio))}`
+        : `${nomes[r.exercicio] ?? r.exercicio}: ${descreverRegistro(r, tipos[r.exercicio])}`;
+      return h('div', { className: 'linha' }, h('p', { className: 'sub', style: 'flex:1', textContent: texto }), apagar);
     })));
 }
 
@@ -166,6 +200,7 @@ async function telaConfig() {
 }
 
 async function mostrar(forcar = true) {
+  await atualizarSessao();
   // uma sincronização em segundo plano não apaga o que está sendo digitado
   if (!forcar && (atual === 'config' || atual === 'fichas' || document.activeElement?.tagName === 'INPUT')) return;
   const telas = { treino: telaTreino,
@@ -182,6 +217,12 @@ for (const b of document.querySelectorAll('nav button'))
 if (!await db.lerMeta('ficha')) await db.salvarMeta(fichaPadrao);
 await mostrar();
 await atualizarStatus();
+// a cada segundo: atualiza o tempo da faixa e, passadas 4 h, abre o aviso para concluir o treino
+setInterval(() => {
+  if (!sessaoAtual) return;
+  ss.pintarTempo(sessaoAtual);
+  if (!avisoAberto && ss.vencida(sessaoAtual)) { avisoAberto = true; abrirAviso(); }
+}, 1000);
 navigator.storage?.persist?.();
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { mostrar(false); sync(); } });

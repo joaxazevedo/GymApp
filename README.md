@@ -14,6 +14,17 @@ PWA em HTML, CSS e JavaScript puro, sem build e sem dependências.
 `fichas`, cada uma com início, revisão, mínimo de treinos e `treinos` (A, B, C pela ordem).
 `ativa` indica a ficha em uso. Um treino conta como um dia com pelo menos um registro.
 
+## Tipos de exercício
+Cada exercício do catálogo tem um `tipo` (sem `tipo` = `carga`): `carga` (séries, reps, carga e unidade),
+`minutos` (caminhada), `tempo` (séries x segundos, prancha) e `reps` (séries x reps, sem carga).
+
+## Treino ativo
+- **Iniciar treino** (aba Treino) marca data e hora; a sessão em andamento fica só no aparelho.
+- Com o treino ativo, o app muda de visual (vermelho, faixa listrada com o tempo, botões em caixa alta).
+- Passadas 4 h abertas, aparece uma tela: **Concluir às HH:MM** (hora do último registro), **Concluir agora**
+  ou **Completar atividades** (volta ao treino e silencia o aviso por 1 h).
+- **Concluir treino** grava um registro `__sessao` (início e fim), que sincroniza e aparece no histórico.
+
 ## Arquivos
 | Arquivo | Função |
 |---|---|
@@ -24,6 +35,7 @@ PWA em HTML, CSS e JavaScript puro, sem build e sem dependências.
 | `js/merge.js` | União de registros |
 | `js/ficha.js` | Ficha inicial, migração e regras de fichas/treinos |
 | `js/fichas.js` | Tela de fichas |
+| `js/sessao.js` | Treino ativo: início, faixa com tempo, aviso após 4 h, visual |
 | `js/ui.js` | Criação de elementos |
 | `sw.js`, `manifest.webmanifest` | Offline e instalação |
 

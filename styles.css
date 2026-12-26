@@ -29,3 +29,32 @@ progress{width:100%;accent-color:#2f6feb}
 /* o Safari do iPhone dá largura própria aos campos de data e ignora width:100% */
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:42px;text-align:left}
 input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+
+/* treino ativo: faixa, aviso de 4 h e visual agressivo (body.treino-ativo) */
+button.iniciar{width:100%;font-size:20px;padding:16px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;background:#2ea043}
+#faixa{position:sticky;top:env(safe-area-inset-top);z-index:5;display:flex;align-items:center;gap:8px;margin:0 -12px 8px;padding:8px 12px;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:repeating-linear-gradient(135deg,#b3001b 0 14px,#8f0016 14px 28px)}
+#faixa[hidden]{display:none}
+#faixa b{font-weight:900}
+#faixa-info{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.ponto{width:10px;height:10px;border-radius:50%;background:#fff;animation:pulso 1s infinite}
+@keyframes pulso{50%{opacity:.2;transform:scale(1.5)}}
+@media (prefers-reduced-motion:reduce){.ponto{animation:none}}
+body.treino-ativo{background:#0a0000 radial-gradient(circle at 50% -10%,#5a0a0a,#0a0000 60%) fixed;color:#fff}
+body.treino-ativo header h1{color:#ff3b30;text-transform:uppercase;letter-spacing:.14em;font-weight:900}
+body.treino-ativo .card{background:#190b0b;border:1px solid #4a1515;border-left:5px solid #ff3b30;border-radius:4px}
+body.treino-ativo .card h2{text-transform:uppercase;letter-spacing:.04em;font-weight:800}
+body.treino-ativo .card.feito{background:#0d1a10;border-color:#1e5b2c;border-left-color:#30d158}
+body.treino-ativo .sub{color:#c99}
+body.treino-ativo label{color:#c99}
+body.treino-ativo button{background:#ff3b30;font-weight:800;text-transform:uppercase;letter-spacing:.05em;border-radius:4px}
+body.treino-ativo button.sec{background:#3a1f1f}
+body.treino-ativo input,body.treino-ativo select{background:#0a0000;border-color:#5a1f1f;border-radius:4px}
+body.treino-ativo input:focus,body.treino-ativo select:focus{outline:2px solid #ff9f0a}
+body.treino-ativo nav{background:#190b0b;border-top:2px solid #ff3b30}
+body.treino-ativo nav button{background:transparent;color:#c99}
+body.treino-ativo nav button.ativo{background:#ff3b30;color:#fff}
+body.treino-ativo progress{accent-color:#ff3b30}
+#aviso{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.92)}
+#aviso .caixa{width:100%;max-width:420px;background:#1c2128;border:2px solid #ff3b30;border-radius:12px;padding:16px}
+#aviso .acoes{flex-direction:column}
+#aviso button{width:100%}
